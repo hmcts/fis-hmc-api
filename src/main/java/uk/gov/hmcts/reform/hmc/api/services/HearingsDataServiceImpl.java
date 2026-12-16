@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -135,7 +136,6 @@ public class HearingsDataServiceImpl implements HearingsDataService {
             privateHearingRequiredFlagMapper = TRUE;
         }
 
-        String caseSlaStartDateMapper = (String) caseDetails.getData().get(ISSUE_DATE);
         JSONObject screenFlowJson = null;
         JSONParser parser = new JSONParser();
         Resource resource = resourceLoader.getResource("classpath:ScreenFlow.json");
@@ -153,10 +153,17 @@ public class HearingsDataServiceImpl implements HearingsDataService {
             ccdBaseUrl = CCD_DEMO_LINK;
         }
 
+        String caseSlaStartDateMapper = (String) caseDetails.getData().get(ISSUE_DATE);
+
+        Object hmctsInternalCaseNameVal = caseDetails.getData().get(CASE_NAME_HMCTS_INTERNAL);
+        if (Objects.isNull(hmctsInternalCaseNameVal)) {
+            hmctsInternalCaseNameVal = caseDetails.getData().get(APPLICANT_CASE_NAME);
+        }
+
         ServiceHearingValues serviceHearingValues =
             ServiceHearingValues.hearingsDataWith()
                 .hmctsServiceID(ABA5)
-                .hmctsInternalCaseName(caseDetails.getData().get(CASE_NAME_HMCTS_INTERNAL).toString())
+                .hmctsInternalCaseName(hmctsInternalCaseNameVal.toString())
                 .publicCaseName(publicCaseNameMapper)
                 .caseAdditionalSecurityFlag(FALSE)
                 .caseCategories(getCaseCategories())

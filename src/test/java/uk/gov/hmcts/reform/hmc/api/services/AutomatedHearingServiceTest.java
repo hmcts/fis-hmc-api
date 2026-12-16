@@ -281,6 +281,56 @@ class AutomatedHearingServiceTest {
             .isEqualTo("TEL");
     }
 
+    @Test
+    void shouldUseApplicantCaseIfCaseNameHmctsInternalIsNull() {
+        CaseData caseData = getC100BaseCaseData(YES);
+
+        caseData.setCaseNameHmctsInternal(null);
+        caseData.setApplicantCaseName("Applicant Name");
+
+        AutomatedHearingRequest result = automatedHearingService.mapCaseDataToAutoHearingRequest(caseData, "http://ccd/");
+
+        AutomatedHearingCaseDetails expectedCaseDetails = AutomatedHearingCaseDetails.automatedHearingCaseDetailsWith()
+            .hmctsServiceCode("ABA5")
+            .caseRef("12345")
+            .caseDeepLink("http://ccd/12345#Case File View")
+            .hmctsInternalCaseName("Applicant Name")
+            .publicCaseName("Re-Minor")
+            .externalCaseReference("")
+            .caseAdditionalSecurityFlag(false)
+            .caseInterpreterRequiredFlag(false)
+            .caseCategories(CASE_CATEGORIES)
+            .caseManagementLocationCode("123456")
+            .caseRestrictedFlag(false)
+            .caseSlaStartDate("2026-03-20")
+            .build();
+
+        assertThat(result).isNotNull();
+        assertThat(result.getCaseDetails()).isEqualTo(expectedCaseDetails);
+
+        AutomatedHearingDetails expectedHearingDetails = AutomatedHearingDetails.automatedHearingDetailsWith()
+            .autoListFlag(true)
+            .numberOfPhysicalAttendees(4) // applicant + respondent + Cafcass + Local Authority
+            .hearingInWelshFlag(false)
+            .hearingType("HT")
+            .duration(150)
+            .hearingPriorityType("Standard")
+            .hearingRequester("Judge123")
+            .leadJudgeContractType("")
+            .privateHearingRequiredFlag(true)
+            .hearingChannels(List.of("INTER"))
+            .hearingLocations(List.of(new HearingLocation(COURT, "COURT123")))
+            .panelRequirements(new PanelRequirements())
+            .facilitiesRequired(Collections.emptyList())
+            .hearingIsLinkedFlag(false)
+            .build();
+
+        assertThat(result.getHearingDetails()).isEqualTo(expectedHearingDetails);
+
+        assertThat(result.getPartyDetails()).isNotNull();
+        assertThat(result.getPartyDetails()).hasSize(2);
+    }
+
     private CaseData getC100BaseCaseData(String sameAttendance) {
         DynamicList hearingTypes = DynamicList.builder()
             .value(DynamicListElement.builder()

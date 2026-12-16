@@ -98,7 +98,9 @@ public class AutomatedHearingService {
                 // .requestTimeStamp(LocalDateTime.now())
                 .externalCaseReference("") //Need to verify
                 .caseDeepLink(ccdBaseUrl + caseData.getId() + CASE_FILE_VIEW)
-                .hmctsInternalCaseName(caseData.getCaseNameHmctsInternal())
+                .hmctsInternalCaseName(StringUtils.defaultIfBlank(
+                    caseData.getCaseNameHmctsInternal(), caseData.getApplicantCaseName())
+                )
                 .publicCaseName(publicCaseNameMapper)
                 .caseAdditionalSecurityFlag(caseAdditionalSecurityFlag)
                 .caseInterpreterRequiredFlag(YES.equalsIgnoreCase(caseData.getAttendHearing().getIsInterpreterNeeded()))
