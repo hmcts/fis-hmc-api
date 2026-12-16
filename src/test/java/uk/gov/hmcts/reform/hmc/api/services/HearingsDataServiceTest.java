@@ -91,7 +91,7 @@ class HearingsDataServiceTest {
         respondentMap.put("lastName", "lastName");
 
         Map<String, Object> caseDataMap = new HashMap<>();
-        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseNameHmctsInternal", "hmcts Internal Case Name");
         caseDataMap.put("caseTypeOfApplication", "FL401");
         caseDataMap.put("issueDate", "test date");
         caseDataMap.put("fl401ApplicantTable", applicantMap);
@@ -199,7 +199,7 @@ class HearingsDataServiceTest {
         respondentMap.put("lastName", respondentSurname);
 
         Map<String, Object> caseDataMap = new HashMap<>();
-        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseNameHmctsInternal", "hmcts Internal Case Name");
         caseDataMap.put("caseTypeOfApplication", "FL401");
         caseDataMap.put("issueDate", "test date");
         caseDataMap.put("fl401ApplicantTable", applicantMap);
@@ -222,7 +222,7 @@ class HearingsDataServiceTest {
 
 
         Map<String, Object> caseDataMap = new HashMap<>();
-        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseNameHmctsInternal", "hmcts Internal Case Name");
         caseDataMap.put("caseTypeOfApplication", "FL401");
         caseDataMap.put("issueDate", "test date");
         CaseDetails caseDetails =
@@ -251,7 +251,7 @@ class HearingsDataServiceTest {
             "https://manage-case.demo.platform.hmcts.net/cases/case-details/"
         );
         Map<String, Object> caseDataMap = new HashMap<>();
-        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseNameHmctsInternal", "hmcts Internal Case Name");
         caseDataMap.put("caseTypeOfApplication", "C100");
         caseDataMap.put("issueDate", "test date");
         CaseDetails caseDetails =
@@ -280,7 +280,7 @@ class HearingsDataServiceTest {
             "https://manage-case.demo.platform.hmcts.net/cases/case-details/"
         );
         Map<String, Object> caseDataMap = new HashMap<>();
-        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseNameHmctsInternal", "hmcts Internal Case Name");
         caseDataMap.put("caseTypeOfApplication", "other");
         caseDataMap.put("issueDate", "test date");
         CaseDetails caseDetails =
@@ -353,6 +353,55 @@ class HearingsDataServiceTest {
         Assertions.assertEquals("Test Case 1 DA 31", lst.get(0).getCaseName());
         Assertions.assertNotNull(lst.get(0).getReasonsForLink());
         Assertions.assertNotNull(searchResult);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnHearingDetailsUsingApplicantCaseIfCaseNameHmctsInternalIsNullTest() throws IOException {
+
+        ReflectionTestUtils.setField(
+            hearingservice,
+            "ccdBaseUrl",
+            "https://manage-case.demo.platform.hmcts.net/cases/case-details/"
+        );
+
+        ReflectionTestUtils.setField(hearingservice, "resourceLoader", resourceLoader);
+
+        when(resourceLoader.getResource(any())).thenReturn(mockResource);
+        when(mockResource.getInputStream()).thenReturn(inputStream);
+
+        LinkedHashMap applicantMap = new LinkedHashMap();
+        applicantMap.put("lastName", "lastName");
+
+        LinkedHashMap respondentMap = new LinkedHashMap();
+        respondentMap.put("lastName", "lastName");
+
+        Map<String, Object> caseDataMap = new HashMap<>();
+        caseDataMap.put("applicantCaseName", "PrivateLaw");
+        caseDataMap.put("caseTypeOfApplication", "FL401");
+        caseDataMap.put("issueDate", "test date");
+        caseDataMap.put("fl401ApplicantTable", applicantMap);
+        caseDataMap.put("fl401RespondentTable", respondentMap);
+        CaseDetails caseDetails =
+            CaseDetails.builder().id(123L).caseTypeId("PrivateLaw").data(caseDataMap).build();
+        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
+        when(caseApiService.getCaseDetails(anyString(), anyString(), anyString()))
+            .thenReturn(caseDetails);
+        String authorisation = "xyz";
+        String serviceAuthorisation = "xyz";
+        HearingValues hearingValues =
+            HearingValues.hearingValuesWith().hearingId("123").caseReference("123").build();
+        ServiceHearingValues hearingsResponse =
+            hearingservice.getCaseData(hearingValues, authorisation, serviceAuthorisation);
+        hearingservice.getCaseData(hearingValues, authorisation, serviceAuthorisation);
+        Assertions.assertEquals("ABA5", hearingsResponse.getHmctsServiceID());
+        Assertions.assertEquals("123 L v L", hearingsResponse.getPublicCaseName());
+        Assertions.assertEquals(
+            "https://manage-case-hearings-int.demo.platform.hmcts.net/cases/case-details/123#Case File View",
+            hearingsResponse.getCaseDeepLink()
+        );
+        Assertions.assertFalse(hearingsResponse.getCaseCategories().isEmpty());
+
     }
 
     @AfterAll
