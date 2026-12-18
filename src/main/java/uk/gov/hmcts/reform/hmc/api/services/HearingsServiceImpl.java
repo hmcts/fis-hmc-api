@@ -41,9 +41,6 @@ public class HearingsServiceImpl implements HearingsService {
     @Value("${ccd.ui.url}")
     private String ccdBaseUrl;
 
-    @Value("${hearing.specialCharacters}")
-    private String specialCharacters;
-
     @Value("${hearing_component.api.url}")
     private String basePath;
 

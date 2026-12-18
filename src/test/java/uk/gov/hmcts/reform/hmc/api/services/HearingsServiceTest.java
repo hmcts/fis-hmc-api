@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.AWAITING_HEARING_DETAILS;
@@ -162,6 +164,50 @@ class HearingsServiceTest {
         Assertions.assertEquals("JudgeA", hearingDayScheduleResponse.getHearingJudgeName());
         Assertions.assertEquals("LISTED", hearings.getCaseHearings().get(0).getHmcStatus());
         Assertions.assertEquals(1, hearings.getCaseHearings().size());
+    }
+
+    @Test
+    void shouldNotLookUpJudgeWhenHearingJudgeIdIsNull() {
+        stubHearingsResponseWithJudgeId(null);
+
+        hearingsService.getHearingsByCaseRefNo("123", "Auth", "sauth");
+
+        verify(refDataJudicialService, never()).getJudgeDetails(any());
+    }
+
+    @Test
+    void shouldLookUpJudgeWhenHearingJudgeIdIsEmpty() {
+        stubHearingsResponseWithJudgeId("");
+
+        hearingsService.getHearingsByCaseRefNo("123", "Auth", "sauth");
+
+        verify(refDataJudicialService).getJudgeDetails("");
+    }
+
+    private void stubHearingsResponseWithJudgeId(String judgeId) {
+        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
+        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
+
+        HearingDaySchedule schedule = HearingDaySchedule.hearingDayScheduleWith()
+            .hearingJudgeId(judgeId)
+            .build();
+        CaseHearing caseHearing = CaseHearing.caseHearingWith()
+            .hmcStatus("LISTED")
+            .hearingDaySchedule(List.of(schedule))
+            .build();
+        Hearings hearings = Hearings.hearingsWith()
+            .caseRef("123")
+            .caseHearings(List.of(caseHearing))
+            .build();
+
+        when(hearingApiClient.getHearingDetails(
+            eq("MOCK_AUTH_TOKEN"),
+            eq("MOCK_S2S_TOKEN"),
+            any(),
+            any(),
+            any(),
+            eq("123")
+        )).thenReturn(hearings);
     }
 
     static Stream<Arguments> invalidInputs() {
