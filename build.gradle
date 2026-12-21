@@ -435,7 +435,7 @@ dependencies {
   implementation group: 'com.github.hmcts', name: 'ccd-config-generator', version: '6.7.2'
 
   implementation group: 'org.modelmapper', name: 'modelmapper', version: '2.4.5'
-  implementation group: 'com.squareup.okhttp3', name: 'okhttp', version: '4.12.0'
+  implementation group: 'com.squareup.okhttp3', name: 'okhttp', version: '4.12.1'
   implementation group: 'com.launchdarkly', name: 'launchdarkly-java-server-sdk', version: '6.3.0'
   implementation('org.springframework.retry:spring-retry')
 
@@ -465,7 +465,7 @@ dependencies {
   implementation group: 'commons-beanutils', name: 'commons-beanutils', version: '1.11.0'
   // pin due to CVE-2025-489
   implementation group: 'org.apache.commons', name: 'commons-lang3', version: '3.20.0'
-  implementation group: 'org.apache.tomcat.embed', name: 'tomcat-embed-core', version: '10.1.60'
+  implementation group: 'org.apache.tomcat.embed', name: 'tomcat-embed-core', version: '10.1.63'
   implementation group: 'jakarta.annotation', name: 'jakarta.annotation-api', version: '2.1.1'
   implementation group: 'org.pitest', name: 'pitest-junit5-plugin', version: '1.2.3'
   implementation group: 'com.github.ben-manes.caffeine', name: 'caffeine', version: '3.2.4'
