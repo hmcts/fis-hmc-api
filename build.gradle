@@ -458,6 +458,7 @@ dependencies {
   implementation group: 'au.com.dius.pact.consumer', name: 'junit5', version: '4.6.20'
   implementation group: 'au.com.dius.pact.consumer', name: 'java8', version: '4.1.43'
   implementation group: 'com.googlecode.json-simple', name: 'json-simple', version: '1.1.1'
+  implementation group: 'com.googlecode.libphonenumber', name: 'libphonenumber', version: '9.0.45'
 
   implementation group: 'org.apache.tika', name: 'tika-core', version: '3.3.3'
   // pin specific version of beanutils as pact not updated

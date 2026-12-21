@@ -1,6 +1,8 @@
 package uk.gov.hmcts.reform.hmc.api.services;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Spy;
@@ -89,6 +91,28 @@ class AutomatedHearingServiceTest {
 
     @InjectMocks
     private AutomatedHearingService automatedHearingService;
+
+    @ParameterizedTest
+    @ValueSource(strings = {C100, FL401})
+    void shouldNormalizePartyAndSolicitorPhonesWithoutChangingCaseData(String caseType) {
+        CaseData caseData = C100.equals(caseType) ? getC100BaseCaseData(YES) : getFL401BaseCaseData();
+        PartyDetails applicant = C100.equals(caseType)
+            ? caseData.getApplicants().get(0).getValue() : caseData.getApplicantsFL401();
+        applicant.setPhoneNumber("0161 123 1234 (+44)");
+        applicant.setRepresentativeFirstName("Test");
+        applicant.setRepresentativeLastName("Solicitor");
+        applicant.setSolicitorPartyId(UUID.randomUUID());
+        applicant.setSolicitorTelephone("087 123 4567 (+353)");
+
+        AutomatedHearingRequest result = automatedHearingService.mapCaseDataToAutoHearingRequest(caseData, "http://ccd/");
+
+        assertThat(result.getPartyDetails())
+            .filteredOn(party -> party.getIndividualDetails() != null)
+            .extracting(party -> party.getIndividualDetails().getHearingChannelPhone())
+            .contains(List.of("+441611231234"), List.of("+353871234567"));
+        assertThat(applicant.getPhoneNumber()).isEqualTo("0161 123 1234 (+44)");
+        assertThat(applicant.getSolicitorTelephone()).isEqualTo("087 123 4567 (+353)");
+    }
 
     @Test
     void shouldMapC100CaseCorrectly() {

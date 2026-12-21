@@ -20,6 +20,7 @@ import static uk.gov.hmcts.reform.hmc.api.utils.Constants.RA;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.RESPONDENT;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.SM;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.TWO;
+import static uk.gov.hmcts.reform.hmc.api.utils.PhoneNumberFormatter.formatPhoneNumber;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -224,7 +225,7 @@ public class CaseFlagDataServiceImpl {
 
         List<String> hearingChannelPhone =
             isNotBlank(partyDetails.getPhoneNumber())
-                ? Arrays.asList(partyDetails.getPhoneNumber())
+                ? Arrays.asList(formatPhoneNumber(partyDetails.getPhoneNumber()))
                 : Arrays.asList();
 
         individualDetailsModel =

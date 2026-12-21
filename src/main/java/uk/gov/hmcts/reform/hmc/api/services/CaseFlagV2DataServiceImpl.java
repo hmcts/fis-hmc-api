@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.ccd.client.model.CaseDetails;
 import uk.gov.hmcts.reform.hmc.api.enums.caseflags.PartyRole;
@@ -34,7 +33,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static uk.gov.hmcts.reform.hmc.api.utils.CaseUtils.formatPhoneNumber;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.APPLICANT;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.C100;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.EMPTY;
@@ -43,14 +41,12 @@ import static uk.gov.hmcts.reform.hmc.api.utils.Constants.FL401;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.ONE;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.ORGANISATION;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.RESPONDENT;
+import static uk.gov.hmcts.reform.hmc.api.utils.PhoneNumberFormatter.formatPhoneNumber;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CaseFlagV2DataServiceImpl extends CaseFlagDataServiceImpl {
-
-    @Value("${hearing.specialCharacters}")
-    private String specialCharacters;
 
     public void setPartyDetailsLists(List<PartyFlagsModel> partiesFlagsModelList,
                                      List<PartyDetailsModel> partyDetailsModelList,
@@ -339,9 +335,9 @@ public class CaseFlagV2DataServiceImpl extends CaseFlagDataServiceImpl {
             partyDetails.getSolicitorPartyId() != null ? partyDetails.getSolicitorPartyId().toString() : null;
 
         List<String> hearingChannelEmail = !isBlank(partyDetails.getSolicitorEmail())
-            ? Arrays.asList(partyDetails.getSolicitorEmail()) : Arrays.asList();
+            ? Collections.singletonList(partyDetails.getSolicitorEmail()) : List.of();
         List<String> hearingChannelPhone = !isBlank(partyDetails.getSolicitorTelephone())
-            ? Arrays.asList(formatPhoneNumber(partyDetails.getSolicitorTelephone(), specialCharacters)) : Arrays.asList();
+            ? Collections.singletonList(formatPhoneNumber(partyDetails.getSolicitorTelephone())) : List.of();
 
         IndividualDetailsModel individualDetailsModel = IndividualDetailsModel.individualDetailsWith()
             .firstName(partyDetails.getRepresentativeFirstName())
@@ -402,7 +398,7 @@ public class CaseFlagV2DataServiceImpl extends CaseFlagDataServiceImpl {
             ? Arrays.asList(partyDetails.getEmail()) : Arrays.asList();
 
         List<String> hearingChannelPhone = !isBlank(partyDetails.getPhoneNumber())
-            ? Arrays.asList(formatPhoneNumber(partyDetails.getPhoneNumber(), specialCharacters)) : Arrays.asList();
+            ? Arrays.asList(formatPhoneNumber(partyDetails.getPhoneNumber())) : Arrays.asList();
 
         IndividualDetailsModel individualDetailsModel = IndividualDetailsModel.individualDetailsWith()
             .firstName(partyDetails.getFirstName())
