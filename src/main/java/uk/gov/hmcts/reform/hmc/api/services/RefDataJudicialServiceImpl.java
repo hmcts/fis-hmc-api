@@ -82,7 +82,7 @@ public class RefDataJudicialServiceImpl implements RefDataJudicialService {
     }
 
     @Recover
-    JudgeDetail getJudgeDetailsRecovery(FeignException exception, String judgeId) {
+    private JudgeDetail getJudgeDetailsRecovery(FeignException exception, String judgeId) {
         log.error("RefData JRD lookup failed for judgeId={}", judgeId, exception);
         throw exception;
     }
