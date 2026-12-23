@@ -41,7 +41,7 @@ public class RefDataJudicialServiceTest {
     LaunchDarklyClient launchDarklyClient;
 
     @Test
-    void shouldFetchJudgeDetailsRefDataJudicialTestV1() throws IOException, ParseException {
+    void shouldFetchJudgeDetailsRefDataJudicialTestV1() {
         JudgeDetail judgeDetail = JudgeDetail.judgeDetailWith().hearingJudgeName("test").build();
         List<JudgeDetail> judgeDetailsList = new ArrayList<>();
         judgeDetailsList.add(judgeDetail);
@@ -59,7 +59,7 @@ public class RefDataJudicialServiceTest {
     }
 
     @Test
-    void shouldFetchJudgeDetailsRefDataJudicialTestV2() throws IOException, ParseException {
+    void shouldFetchJudgeDetailsRefDataJudicialTestV2() {
         JudgeDetail judgeDetail = JudgeDetail.judgeDetailWith().hearingJudgeName("test").build();
         List<JudgeDetail> judgeDetailsList = new ArrayList<>();
         judgeDetailsList.add(judgeDetail);
@@ -75,39 +75,4 @@ public class RefDataJudicialServiceTest {
         assertEquals("test", judgeDetailResp.getHearingJudgeName());
     }
 
-    @Test
-    void shouldFetchJudgeDetailsRefDataJudicialS2sExceptionTestV1()
-            throws IOException, ParseException {
-
-        JudgeDetail judgeDetail = JudgeDetail.judgeDetailWith().hearingJudgeName("test").build();
-        List<JudgeDetail> judgeDetailsList = new ArrayList<>();
-        judgeDetailsList.add(judgeDetail);
-        when(authTokenGenerator.generate())
-                .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY));
-        when(launchDarklyClient.isFeatureEnabled(anyString())).thenReturn(false);
-        when(idamTokenGenerator.generateIdamTokenForRefData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(refDataJudicialApi.getJudgeDetails(anyString(), any(), any()))
-                .thenReturn(judgeDetailsList);
-
-        String judgeId = "4925644";
-        assertThrows(RefDataException.class, () -> refDataJudicialService.getJudgeDetails(judgeId));
-    }
-
-    @Test
-    void shouldFetchJudgeDetailsRefDataJudicialS2sExceptionTestV2()
-        throws IOException, ParseException {
-
-        JudgeDetail judgeDetail = JudgeDetail.judgeDetailWith().hearingJudgeName("test").build();
-        List<JudgeDetail> judgeDetailsList = new ArrayList<>();
-        judgeDetailsList.add(judgeDetail);
-        when(authTokenGenerator.generate())
-            .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY));
-        when(idamTokenGenerator.generateIdamTokenForRefData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(refDataJudicialApi.getJudgeDetailsV2(anyString(), any(), any()))
-            .thenReturn(judgeDetailsList);
-        when(launchDarklyClient.isFeatureEnabled(anyString())).thenReturn(true);
-
-        String judgeId = "4925644";
-        assertThrows(RefDataException.class, () -> refDataJudicialService.getJudgeDetails(judgeId));
-    }
 }

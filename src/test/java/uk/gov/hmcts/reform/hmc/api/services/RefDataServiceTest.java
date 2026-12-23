@@ -12,11 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.hmc.api.config.IdamTokenGenerator;
-import uk.gov.hmcts.reform.hmc.api.exceptions.RefDataException;
 import uk.gov.hmcts.reform.hmc.api.model.request.HearingDTO;
 import uk.gov.hmcts.reform.hmc.api.model.request.HearingUpdateDTO;
 import uk.gov.hmcts.reform.hmc.api.model.response.CourtDetail;
@@ -36,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(SpringExtension.class)
@@ -118,9 +116,8 @@ class RefDataServiceTest {
         when(idamTokenGenerator.generateIdamTokenForRefData()).thenReturn("MOCK_AUTH_TOKEN");
         when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
         when(refDataClient.fetchCourtDetail(anyString()))
-                .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY));
-        String epimmsId = "231596";
-        assertThrows(RefDataException.class, () -> refDataService.getCourtDetails(epimmsId));
+                .thenThrow(mock(FeignException.BadGateway.class));
+        assertThrows(FeignException.class, () -> refDataService.getCourtDetails("231596"));
     }
 
     @Test
@@ -128,9 +125,8 @@ class RefDataServiceTest {
         when(idamTokenGenerator.generateIdamTokenForRefData()).thenReturn("MOCK_AUTH_TOKEN");
         when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
         when(refDataClient.fetchCourtDetail(anyString()))
-                .thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
-        String epimmsId = "231596";
-        assertThrows(RefDataException.class, () -> refDataService.getCourtDetails(epimmsId));
+                .thenThrow(mock(FeignException.Unauthorized.class));
+        assertThrows(FeignException.class, () -> refDataService.getCourtDetails("231596"));
     }
 
     @Test

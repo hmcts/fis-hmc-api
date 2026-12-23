@@ -89,8 +89,13 @@ public class RefDataServiceImpl implements RefDataService {
         log.info(
                 "calling getHearingWithCourtDetails service "
                         + hearingDto.getHearingUpdate().getHearingVenueId());
-        CourtDetail courtDetail =
-                getCourtDetails(hearingDto.getHearingUpdate().getHearingVenueId());
+        CourtDetail courtDetail = null;
+        try {
+            courtDetail = getCourtDetails(hearingDto.getHearingUpdate().getHearingVenueId());
+        } catch (FeignException e) {
+            log.error("RefData LRD lookup failed for epimmsId={}",
+                      hearingDto.getHearingUpdate().getHearingVenueId(), e);
+        }
         log.info("courtDetails " + courtDetail);
         if (courtDetail != null) {
             HearingUpdateDTO hearingUpdateDto = hearingDto.getHearingUpdate();
