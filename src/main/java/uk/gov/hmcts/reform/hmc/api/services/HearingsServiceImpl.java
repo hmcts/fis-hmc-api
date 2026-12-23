@@ -3,7 +3,6 @@ package uk.gov.hmcts.reform.hmc.api.services;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -26,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.apache.commons.lang3.ObjectUtils.isNotEmpty;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.AWAITING_HEARING_DETAILS;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.CANCELLED;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.COMPLETED;
@@ -124,16 +124,17 @@ public class HearingsServiceImpl implements HearingsService {
         if (isCaseHearing(caseHearingsResponse)) {
             List<CaseHearing> caseHearings = caseHearingsResponse.getCaseHearings();
             for (CaseHearing caseHearing : caseHearings) {
-
+                log.info("Checking hearing ID {} in status {}, hasSchedule {}", caseHearing.getHearingID(),
+                         caseHearing.getHmcStatus(), isNotEmpty(caseHearing.getHearingDaySchedule()));
                 if (List.of(LISTED, AWAITING_HEARING_DETAILS, COMPLETED).contains(caseHearing.getHmcStatus())
                         && caseHearing.getHearingDaySchedule() != null) {
                     for (HearingDaySchedule hearingSchedule : caseHearing.getHearingDaySchedule()) {
                         String venueId = hearingSchedule.getHearingVenueId();
 
                         String judgeId = hearingSchedule.getHearingJudgeId();
-                        log.info("judgeId {}", judgeId);
+                        log.info("HearingId {}, checking schedule with venueId {}, judgeId {}",
+                                 caseHearing.getHearingID(), venueId, judgeId);
                         setHearingSchedule(hearingSchedule, venueId);
-
                         setHearingJudgeName(hearingSchedule, judgeId);
                     }
                 }
@@ -142,29 +143,30 @@ public class HearingsServiceImpl implements HearingsService {
     }
 
     private void setHearingSchedule(HearingDaySchedule hearingSchedule, String venueId) {
-        if (null != venueId) {
-            log.info("VenueId {}", venueId);
-            CourtDetail courtDetail = refDataService.getCourtDetails(venueId);
-            if (courtDetail != null) {
-                hearingSchedule.setHearingVenueName(
-                        courtDetail.getHearingVenueName());
-                hearingSchedule.setHearingVenueAddress(
-                        courtDetail.getHearingVenueAddress());
-                hearingSchedule.setHearingVenueLocationCode(
-                        courtDetail.getHearingVenueLocationCode());
+        try {
+            if (isNotEmpty(venueId)) {
+                CourtDetail courtDetail = refDataService.getCourtDetails(venueId);
+                if (isNotEmpty(courtDetail)) {
+                    hearingSchedule.setHearingVenueName(courtDetail.getHearingVenueName());
+                    hearingSchedule.setHearingVenueAddress(courtDetail.getHearingVenueAddress());
+                    hearingSchedule.setHearingVenueLocationCode(courtDetail.getHearingVenueLocationCode());
+                }
             }
+        } catch (FeignException ex) {
+            log.error("Unable to set hearing venue details on hearing for venueId {}", venueId, ex);
         }
     }
 
     private void setHearingJudgeName(HearingDaySchedule hearingSchedule, String judgeId) {
-        if (null != judgeId) {
-            log.info("judgeId==> {}", judgeId);
-            JudgeDetail judgeDetail =
-                    refDataJudicialService.getJudgeDetails(judgeId);
-            if (judgeDetail != null) {
-                hearingSchedule.setHearingJudgeName(
-                        judgeDetail.getHearingJudgeName());
+        try {
+            if (isNotEmpty(judgeId)) {
+                JudgeDetail judgeDetail = refDataJudicialService.getJudgeDetails(judgeId);
+                if (isNotEmpty(judgeDetail)) {
+                    hearingSchedule.setHearingJudgeName(judgeDetail.getHearingJudgeName());
+                }
             }
+        } catch (FeignException ex) {
+            log.error("Unable to set hearing judge name on hearing for judgeId {}", judgeId, ex);
         }
     }
 
@@ -200,7 +202,7 @@ public class HearingsServiceImpl implements HearingsService {
             for (var hearing : hearingDetailsList) {
                 try {
                     List<CaseHearing> filteredHearings = hearing.getCaseHearings();
-                    if (ObjectUtils.isNotEmpty(hearingStatesToBeExcluded)) {
+                    if (isNotEmpty(hearingStatesToBeExcluded)) {
                         filteredHearings = filteredHearings.stream()
                                 .filter(
                                     eachHearing ->
@@ -254,7 +256,7 @@ public class HearingsServiceImpl implements HearingsService {
                 listOfCaseIds,
                 ROLE_ASSIGNMENT_ATTRIBUTE_CASE_TYPE);
         log.info("returning total count of hearings: {}", hearingDetailsList.size());
-        if (ObjectUtils.isNotEmpty(hearingDetailsList)) {
+        if (isNotEmpty(hearingDetailsList)) {
             log.info("Hearing list not empty");
             List<String> returnedCaseIds = new ArrayList<>();
             hearingDetailsList.forEach(hearingList -> returnedCaseIds.add(hearingList.getCaseRef()));
@@ -319,7 +321,7 @@ public class HearingsServiceImpl implements HearingsService {
             log.error("Hearing api call Exception exception {}", exception.getMessage());
         }
         Map<String, List<String>> caseIdHearingIdMap = new HashMap<>();
-        if (ObjectUtils.isNotEmpty(hearingDetailsList)) {
+        if (isNotEmpty(hearingDetailsList)) {
             log.info("Hearing details retrieved from hmc");
             for (var caseWithHearings : hearingDetailsList) {
                 log.info("checking hearing details for Case id {}", caseWithHearings.getCaseRef());
@@ -342,7 +344,7 @@ public class HearingsServiceImpl implements HearingsService {
     }
 
     private boolean isHearingScheduledToday(CaseHearing hearing) {
-        return ObjectUtils.isNotEmpty(hearing.getHearingDaySchedule())
+        return isNotEmpty(hearing.getHearingDaySchedule())
             && hearing.getHearingDaySchedule().stream().anyMatch(hearingDaySchedule -> LocalDate.now()
             .equals(hearingDaySchedule.getHearingStartDateTime().toLocalDate()));
     }
