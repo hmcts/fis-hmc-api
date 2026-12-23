@@ -3,10 +3,13 @@ package uk.gov.hmcts.reform.hmc.api.services;
 import static feign.Request.HttpMethod.GET;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.apache.commons.lang3.StringUtils.EMPTY;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.AWAITING_HEARING_DETAILS;
@@ -25,6 +28,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -76,6 +80,16 @@ class HearingsServiceTest {
     @MockitoBean
     private RefDataJudicialService refDataJudicialService;
 
+    private static final String MOCK_AUTH_TOKEN = "MOCK_AUTH_TOKEN";
+    private static final String MOCK_S2S_TOKEN = "MOCK_S2S_TOKEN";
+
+
+    @BeforeEach
+    void beforeEach() {
+        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn(MOCK_AUTH_TOKEN);
+        when(authTokenGenerator.generate()).thenReturn(MOCK_S2S_TOKEN);
+    }
+
     @Test
     void shouldReturnCtfHearingsAuthExceptionTest() {
         Hearings caseHearings =
@@ -86,16 +100,14 @@ class HearingsServiceTest {
                 .courtName("TEST")
                 .courtTypeId("18")
                 .build();
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
-        when(hearingApiClient.getHearingDetails(eq("MOCK_AUTH_TOKEN"),
-                                                eq("MOCK_S2S_TOKEN"),
+        when(hearingApiClient.getHearingDetails(eq(MOCK_AUTH_TOKEN),
+                                                eq(MOCK_S2S_TOKEN),
                                                 anyString(),
                                                 anyString(),
                                                 anyString(),
                                                 eq("123")))
             .thenReturn(caseHearings);
-        Hearings response = hearingsService.getHearingsByCaseRefNo("123", "", "");
+        Hearings response = hearingsService.getHearingsByCaseRefNo("123", MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertNotNull(response);
         Assertions.assertNull(response.getCaseHearings());
 
@@ -103,10 +115,6 @@ class HearingsServiceTest {
 
     @Test
     void shouldReturnHearingsByCaseRefNoTest() {
-
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
-
         HearingDaySchedule hearingDaySchedule =
             HearingDaySchedule.hearingDayScheduleWith()
                 .hearingVenueId("231596")
@@ -144,14 +152,14 @@ class HearingsServiceTest {
         when(refDataJudicialService.getJudgeDetails("4925644"))
             .thenReturn(JudgeDetail.judgeDetailWith().hearingJudgeName("JudgeA").build());
         when(refDataService.getCourtDetails("231596")).thenReturn(courtDetail);
-        when(hearingApiClient.getHearingDetails(eq("MOCK_AUTH_TOKEN"),
-                                                eq("MOCK_S2S_TOKEN"),
+        when(hearingApiClient.getHearingDetails(eq(MOCK_AUTH_TOKEN),
+                                                eq(MOCK_S2S_TOKEN),
                                                 anyString(),
                                                 anyString(),
                                                 anyString(),
                                                 eq("123")))
             .thenReturn(caseHearings);
-        Hearings hearings = hearingsService.getHearingsByCaseRefNo("123", "Auth", "sauth");
+        Hearings hearings = hearingsService.getHearingsByCaseRefNo("123", MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertNotNull(hearings);
         Assertions.assertNotNull(hearings.getCaseHearings());
         HearingDaySchedule hearingDayScheduleResponse = hearings.getCaseHearings().get(0)
@@ -162,6 +170,11 @@ class HearingsServiceTest {
         Assertions.assertEquals("JudgeA", hearingDayScheduleResponse.getHearingJudgeName());
         Assertions.assertEquals("LISTED", hearings.getCaseHearings().get(0).getHmcStatus());
         Assertions.assertEquals(1, hearings.getCaseHearings().size());
+    }
+
+    @Test
+    void shouldNotSearchJudgesIfNullOrEmptyJudgeId() {
+
     }
 
     static Stream<Arguments> invalidInputs() {
@@ -184,7 +197,7 @@ class HearingsServiceTest {
 
         assertThrows(
             expectedException, () -> {
-                hearingsService.getHearingsByCaseRefNo("123", "Auth", "sauth");
+                hearingsService.getHearingsByCaseRefNo("123", MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
             }
         );
     }
@@ -235,9 +248,7 @@ class HearingsServiceTest {
                         .courtTypeId("18")
                         .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(refDataService.getCourtDetailsByServiceCode("ABA5")).thenReturn(courtDetailsList);
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
 
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
@@ -252,7 +263,7 @@ class HearingsServiceTest {
         caseIdWithRegionId.put("123", "RegionId-231596");
 
         List<Hearings> hearingsResponse =
-                hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, "Auth", "sauth");
+                hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         CaseHearing caseHearingResp = hearingsResponse.get(0).getCaseHearings().get(0);
         Assertions.assertEquals("ABA5", hearingsResponse.get(0).getHmctsServiceCode());
         Assertions.assertEquals("18", hearingsResponse.get(0).getCourtTypeId());
@@ -314,9 +325,7 @@ class HearingsServiceTest {
                 .courtTypeId("18")
                 .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(refDataService.getCourtDetailsByServiceCode("ABA5")).thenReturn(courtDetailsList);
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
 
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
@@ -331,7 +340,7 @@ class HearingsServiceTest {
         caseIdWithRegionId.put("123", "RegionId-231596");
 
         List<Hearings> hearingsResponse =
-            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, "Auth", "sauth");
+            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertEquals("ABA5", hearingsResponse.get(0).getHmctsServiceCode());
         Assertions.assertEquals("COMPLETED", hearingsResponse.get(0).getCaseHearings().get(0).getHmcStatus());
     }
@@ -379,9 +388,7 @@ class HearingsServiceTest {
                 .courtTypeId("18")
                 .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(refDataService.getCourtDetailsByServiceCode("ABA5")).thenReturn(courtDetailsList);
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
 
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
@@ -396,7 +403,7 @@ class HearingsServiceTest {
         caseIdWithRegionId.put("123", "RegionId-231596");
 
         List<Hearings> hearingsResponse =
-            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, "Auth", "sauth");
+            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertEquals("ABA5", hearingsResponse.get(0).getHmctsServiceCode());
         Assertions.assertEquals("CANCELLED", hearingsResponse.get(0).getCaseHearings().get(0).getHmcStatus());
     }
@@ -444,9 +451,7 @@ class HearingsServiceTest {
                 .courtTypeId("18")
                 .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(refDataService.getCourtDetailsByServiceCode("ABA5")).thenReturn(courtDetailsList);
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
 
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
@@ -461,7 +466,7 @@ class HearingsServiceTest {
         caseIdWithRegionId.put("123", "RegionId-231596");
 
         List<Hearings> hearingsResponse =
-            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, "Auth", "sauth");
+            hearingsService.getHearingsByListOfCaseIds(caseIdWithRegionId, MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertEquals("ABA5", hearingsResponse.get(0).getHmctsServiceCode());
         Assertions.assertFalse(hearingsResponse.get(0).getCaseHearings().isEmpty());    }
 
@@ -513,8 +518,6 @@ class HearingsServiceTest {
                         .courtTypeId("18")
                         .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
         when(hearingApiClient.getHearingDetails(anyString(),
                                                 any(),
                                                 anyString(),
@@ -529,8 +532,6 @@ class HearingsServiceTest {
 
     @Test
     void shouldReturnAllFutureHearingsByCaseRefNoFeignExceptionTest() {
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(hearingApiClient.getHearingDetails(anyString(),
                                                 any(),
                                                 anyString(),
@@ -544,8 +545,6 @@ class HearingsServiceTest {
 
     @Test
     void shouldReturnAllFutureHearingsByCaseRefNoAuthExceptionTest() {
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(hearingApiClient.getHearingDetails(any(),
                                                 any(),
                                                 anyString(),
@@ -558,8 +557,6 @@ class HearingsServiceTest {
 
     @Test
     void shouldReturnAllFutureHearingsByCaseRefNoExceptionTest() {
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
         when(hearingApiClient.getHearingDetails(any(),
                                                 any(),
                                                 anyString(),
@@ -605,8 +602,6 @@ class HearingsServiceTest {
                 .courtTypeId("18")
                 .build();
 
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
                                                       anyString(),
@@ -617,21 +612,19 @@ class HearingsServiceTest {
             .thenReturn(List.of(caseHearings));
 
         List<Hearings> hearingsResponse = hearingsService.getHearingsByListOfCaseIdsWithoutCourtVenueDetails(List.of("test"),
-                                                                               "Auth", "sauth");
+                                                                               MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         CaseHearing caseHearingResp = hearingsResponse.get(0).getCaseHearings().get(0);
         Assertions.assertEquals("ABA5", hearingsResponse.get(0).getHmctsServiceCode());
         HearingDaySchedule hearingScheduleResponse = caseHearingResp.getHearingDaySchedule().get(0);
         Assertions.assertNotNull(hearingScheduleResponse);
         Map<String, List<String>> hearingsResponse1 = hearingsService
             .getHearingsListedForCurrentDateByListOfCaseIdsWithoutCourtVenueDetails(List.of("test"),
-                                                                                    "Auth", "sauth");
+                                                                                    MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertNotNull(hearingsResponse1);
     }
 
     @Test
     void shouldReturnEmptyListIfNoHearings() {
-        when(idamTokenGenerator.generateIdamTokenForHearingCftData()).thenReturn("MOCK_AUTH_TOKEN");
-        when(authTokenGenerator.generate()).thenReturn("MOCK_S2S_TOKEN");
 
         when(hearingApiClient.getListOfHearingDetails(anyString(),
                                                       any(),
@@ -642,7 +635,7 @@ class HearingsServiceTest {
                                                       anyString()))
             .thenReturn(List.of());
         List<Hearings> hearingsResponse = hearingsService.getHearingsByListOfCaseIdsWithoutCourtVenueDetails(List.of("test"),
-                                                                                     "Auth", "sauth");
+                                                                                     MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertTrue(hearingsResponse.isEmpty());
     }
 
@@ -658,8 +651,8 @@ class HearingsServiceTest {
             .thenThrow(feignException(INTERNAL_SERVER_ERROR.value(), "Not found"));
 
         Assertions.assertTrue(hearingsService
-                                  .getHearingsListedForCurrentDateByListOfCaseIdsWithoutCourtVenueDetails(new ArrayList<>(),
-                                                                                                          "", "")
+                                  .getHearingsListedForCurrentDateByListOfCaseIdsWithoutCourtVenueDetails(
+                                      new ArrayList<>(), MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN)
                                   .isEmpty());
     }
 
@@ -676,7 +669,7 @@ class HearingsServiceTest {
                                                        null, null));
         Map<String, List<String>> response = hearingsService
             .getHearingsListedForCurrentDateByListOfCaseIdsWithoutCourtVenueDetails(new ArrayList<>(),
-                                                                                    "", "");
+                                                                                    MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertTrue(response.isEmpty());
     }
 
@@ -692,8 +685,52 @@ class HearingsServiceTest {
             .thenThrow(new RuntimeException());
         Map<String, List<String>> response = hearingsService
             .getHearingsListedForCurrentDateByListOfCaseIdsWithoutCourtVenueDetails(new ArrayList<>(),
-                                                                                    "", "");
+                                                                                    MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
         Assertions.assertTrue(response.isEmpty());
+    }
+
+    @Test
+    void shouldSkipLookupOfEmptyJudges() {
+        Hearings hearings = Hearings.hearingsWith()
+            .caseHearings(List.of(
+                CaseHearing.caseHearingWith()
+                    .hearingID(1L)
+                    .hmcStatus(LISTED)
+                    .hearingDaySchedule(List.of(HearingDaySchedule.hearingDayScheduleWith()
+                                                    .hearingVenueId("hearingVenue1")
+                                                    .hearingJudgeId(EMPTY)
+                                                    .build()))
+                    .build(),
+                CaseHearing.caseHearingWith()
+                    .hearingID(2L)
+                    .hmcStatus(LISTED)
+                    .hearingDaySchedule(List.of(HearingDaySchedule.hearingDayScheduleWith()
+                                                    .hearingVenueId("hearingVenue2")
+                                                    .hearingJudgeId("judgeId")
+                                                    .build()))
+                    .build()
+            ))
+            .build();
+
+        when(hearingApiClient.getHearingDetails(eq(MOCK_AUTH_TOKEN), eq(MOCK_S2S_TOKEN),
+                                                anyString(), anyString(), anyString(), eq("123")))
+            .thenReturn(hearings);
+        when(refDataJudicialService.getJudgeDetails("judgeId"))
+            .thenReturn(JudgeDetail.judgeDetailWith().hearingJudgeName("JudgeA").build());
+        when(refDataService.getCourtDetails("hearingVenue1"))
+            .thenReturn(CourtDetail.courtDetailWith().hearingVenueName("Venue1").build());
+        when(refDataService.getCourtDetails("hearingVenue2"))
+            .thenReturn(CourtDetail.courtDetailWith().hearingVenueName("Venue2").build());
+        Hearings actual = hearingsService.getHearingsByCaseRefNo("123", MOCK_AUTH_TOKEN, MOCK_S2S_TOKEN);
+
+        // Only call JRD when we have a non-empty judge ID
+        verify(refDataJudicialService, times(1)).getJudgeDetails(anyString());
+
+        // ensure we call LRD for both venues, not interrupted by a failing JRD call
+        assertThat(actual.getCaseHearings().get(0).getHearingDaySchedule().getFirst().getHearingVenueName())
+            .isEqualTo("Venue1");
+        assertThat(actual.getCaseHearings().get(1).getHearingDaySchedule().getFirst().getHearingVenueName())
+            .isEqualTo("Venue2");
     }
 
     public static FeignException feignException(int status, String message) {
