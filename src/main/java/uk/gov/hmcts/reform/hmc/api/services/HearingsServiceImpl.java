@@ -143,29 +143,30 @@ public class HearingsServiceImpl implements HearingsService {
     }
 
     private void setHearingSchedule(HearingDaySchedule hearingSchedule, String venueId) {
-        if (null != venueId) {
-            log.info("VenueId {}", venueId);
-            CourtDetail courtDetail = refDataService.getCourtDetails(venueId);
-            if (courtDetail != null) {
-                hearingSchedule.setHearingVenueName(
-                        courtDetail.getHearingVenueName());
-                hearingSchedule.setHearingVenueAddress(
-                        courtDetail.getHearingVenueAddress());
-                hearingSchedule.setHearingVenueLocationCode(
-                        courtDetail.getHearingVenueLocationCode());
+        try {
+            if (isNotEmpty(venueId)) {
+                CourtDetail courtDetail = refDataService.getCourtDetails(venueId);
+                if (isNotEmpty(courtDetail)) {
+                    hearingSchedule.setHearingVenueName(courtDetail.getHearingVenueName());
+                    hearingSchedule.setHearingVenueAddress(courtDetail.getHearingVenueAddress());
+                    hearingSchedule.setHearingVenueLocationCode(courtDetail.getHearingVenueLocationCode());
+                }
             }
+        } catch (FeignException ex) {
+            log.error("Unable to set hearing venue details on hearing for venueId {}", venueId, ex);
         }
     }
 
     private void setHearingJudgeName(HearingDaySchedule hearingSchedule, String judgeId) {
-        if (null != judgeId) {
-            log.info("judgeId==> {}", judgeId);
-            JudgeDetail judgeDetail =
-                    refDataJudicialService.getJudgeDetails(judgeId);
-            if (judgeDetail != null) {
-                hearingSchedule.setHearingJudgeName(
-                        judgeDetail.getHearingJudgeName());
+        try {
+            if (isNotEmpty(judgeId)) {
+                JudgeDetail judgeDetail = refDataJudicialService.getJudgeDetails(judgeId);
+                if (isNotEmpty(judgeDetail)) {
+                    hearingSchedule.setHearingJudgeName(judgeDetail.getHearingJudgeName());
+                }
             }
+        } catch (FeignException ex) {
+            log.error("Unable to set hearing judge name on hearing for judgeId {}", judgeId, ex);
         }
     }
 

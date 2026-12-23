@@ -4,6 +4,8 @@ import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.retry.annotation.Recover;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -35,47 +37,45 @@ public class RefDataServiceImpl implements RefDataService {
      * @return courtDetail, particular Court detail.
      */
     @Override
-    public CourtDetail getCourtDetails(String epimmsId) {
+    @Retryable(retryFor = {FeignException.class}, recover = "getCourtDetailsRecovery")
+    public CourtDetail getCourtDetails(String epimmsId) throws FeignException {
         CourtDetail courtDetail = null;
         log.info("Calling getCourtDetails service {}", epimmsId);
-        try {
-            final List<String> courtIds =
-                familyCourtIds.stream().map(String::trim).toList();
-            List<CourtDetail> returnedCourtDetailList = refDataClient.fetchCourtDetail(epimmsId);
-            if (returnedCourtDetailList != null) {
-                log.info("returnedCourtDetailList: {}", returnedCourtDetailList);
+        final List<String> courtIds =
+            familyCourtIds.stream().map(String::trim).toList();
+        List<CourtDetail> returnedCourtDetailList = refDataClient.fetchCourtDetail(epimmsId);
+        if (returnedCourtDetailList != null) {
+            log.info("returnedCourtDetailList: {}", returnedCourtDetailList);
 
-                courtDetail = returnedCourtDetailList.stream()
-                    .filter(detail -> {
-                        if (detail.getServiceCode() == null) {
-                            return detail.getCourtTypeId() != null
-                                && courtIds.stream().anyMatch(courtId -> courtId.equals(detail.getCourtTypeId()));
-                        } else {
-                            return HMCTS_SERVICE_ID.equals(detail.getServiceCode());
-                        }
-                    })
-                    .findFirst()
-                    .orElse(null);
-            }
+            courtDetail = returnedCourtDetailList.stream()
+                .filter(detail -> {
+                    if (detail.getServiceCode() == null) {
+                        return detail.getCourtTypeId() != null
+                            && courtIds.stream().anyMatch(courtId -> courtId.equals(detail.getCourtTypeId()));
+                    } else {
+                        return HMCTS_SERVICE_ID.equals(detail.getServiceCode());
+                    }
+                })
+                .findFirst()
+                .orElse(null);
+        }
 
-            if (courtDetail != null) {
-                if (courtDetail.getHearingVenueAddress() != null) {
-                    courtDetail.setHearingVenueAddress(courtDetail.getHearingVenueAddress());
-                }
-                log.info("Found CourtDetail {}", courtDetail);
-            } else {
-                log.warn("Failed to find CourtDetail with court ID {}", epimmsId);
+        if (courtDetail != null) {
+            if (courtDetail.getHearingVenueAddress() != null) {
+                courtDetail.setHearingVenueAddress(courtDetail.getHearingVenueAddress());
             }
-        } catch (HttpClientErrorException | HttpServerErrorException exception) {
-            log.info("RefData call HttpClientError exception {}", exception.getMessage());
-            throw new RefDataException("RefData", exception.getStatusCode(), exception);
-        } catch (FeignException exception) {
-            log.info("RefData call Feign exception {}", exception.getMessage());
+            log.info("Found CourtDetail {}", courtDetail);
+        } else {
+            log.warn("Failed to find CourtDetail with court ID {}", epimmsId);
         }
         return courtDetail;
     }
 
-
+    @Recover
+    private CourtDetail getCourtDetailsRecovery(FeignException exception, String epimmsId) {
+        log.error("RefData LRD lookup failed for epimmsId={}", epimmsId, exception);
+        throw exception;
+    }
 
     /**
      * This method will update the hearing with court details.
