@@ -3,7 +3,6 @@ package uk.gov.hmcts.reform.hmc.api.services;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -26,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.apache.commons.lang3.ObjectUtils.isNotEmpty;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.AWAITING_HEARING_DETAILS;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.CANCELLED;
 import static uk.gov.hmcts.reform.hmc.api.utils.Constants.COMPLETED;
@@ -157,7 +157,7 @@ public class HearingsServiceImpl implements HearingsService {
     }
 
     private void setHearingJudgeName(HearingDaySchedule hearingSchedule, String judgeId) {
-        if (null != judgeId) {
+        if (isNotEmpty(judgeId)) {
             log.info("judgeId==> {}", judgeId);
             JudgeDetail judgeDetail =
                     refDataJudicialService.getJudgeDetails(judgeId);
@@ -165,6 +165,8 @@ public class HearingsServiceImpl implements HearingsService {
                 hearingSchedule.setHearingJudgeName(
                         judgeDetail.getHearingJudgeName());
             }
+        } else {
+            log.info("Judge ID is null/empty, skipping lookup");
         }
     }
 
@@ -200,7 +202,7 @@ public class HearingsServiceImpl implements HearingsService {
             for (var hearing : hearingDetailsList) {
                 try {
                     List<CaseHearing> filteredHearings = hearing.getCaseHearings();
-                    if (ObjectUtils.isNotEmpty(hearingStatesToBeExcluded)) {
+                    if (isNotEmpty(hearingStatesToBeExcluded)) {
                         filteredHearings = filteredHearings.stream()
                                 .filter(
                                     eachHearing ->
@@ -254,7 +256,7 @@ public class HearingsServiceImpl implements HearingsService {
                 listOfCaseIds,
                 ROLE_ASSIGNMENT_ATTRIBUTE_CASE_TYPE);
         log.info("returning total count of hearings: {}", hearingDetailsList.size());
-        if (ObjectUtils.isNotEmpty(hearingDetailsList)) {
+        if (isNotEmpty(hearingDetailsList)) {
             log.info("Hearing list not empty");
             List<String> returnedCaseIds = new ArrayList<>();
             hearingDetailsList.forEach(hearingList -> returnedCaseIds.add(hearingList.getCaseRef()));
@@ -319,7 +321,7 @@ public class HearingsServiceImpl implements HearingsService {
             log.error("Hearing api call Exception exception {}", exception.getMessage());
         }
         Map<String, List<String>> caseIdHearingIdMap = new HashMap<>();
-        if (ObjectUtils.isNotEmpty(hearingDetailsList)) {
+        if (isNotEmpty(hearingDetailsList)) {
             log.info("Hearing details retrieved from hmc");
             for (var caseWithHearings : hearingDetailsList) {
                 log.info("checking hearing details for Case id {}", caseWithHearings.getCaseRef());
@@ -342,7 +344,7 @@ public class HearingsServiceImpl implements HearingsService {
     }
 
     private boolean isHearingScheduledToday(CaseHearing hearing) {
-        return ObjectUtils.isNotEmpty(hearing.getHearingDaySchedule())
+        return isNotEmpty(hearing.getHearingDaySchedule())
             && hearing.getHearingDaySchedule().stream().anyMatch(hearingDaySchedule -> LocalDate.now()
             .equals(hearingDaySchedule.getHearingStartDateTime().toLocalDate()));
     }
